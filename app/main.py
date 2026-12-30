@@ -1,11 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
 from typing import Any
 from scalar_fastapi import get_scalar_api_reference
 
 app = FastAPI()
 
 # simple dictionary
-db = {
+shipments = {
     12701: {
         "weight": .6,
         "content": "glassware",
@@ -30,27 +30,37 @@ db = {
             "weight": .9,
             "content": "clothing",
             "status": "returned"
+    },
+    12706: {
+            "weight": 4.0,
+            "content": "appliances",
+            "status": "processing"
+    },
+    12707: {
+            "weight": 1.8,
+            "content": "toys",
+            "status": "placed"
     }
 
 }
 
 @app.get("/shipment/latest")
-def get_latest_shipment():
-    return {
-        "id": 12798,
-        "weight": .6,
-        "content": "glassware",
-        "status": "placed"
-    }
+def get_latest_shipment() -> dict[str, Any]:
+    id = max(shipments.keys())
+    return shipments[id]
 
-@app.get("/shipment/{id}")
-def get_shipment(id: int) -> dict[str, Any]:
-    return {
-        "id": id,
-        "weight": 1.2,
-        "content": "Wooden table",
-        "status": "in transit"
-    }
+@app.get("/shipment")
+def get_shipment(id: int | None = None) -> dict[str, Any]:
+    if not id:
+        id = max(shipments.keys())
+        return shipments[id]
+    
+    if id not in shipments:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Given id doesn't exist!"
+        )
+    return shipments[id]
 
 # Scalara API Doc
 @app.get("/scalar", include_in_schema=False)
